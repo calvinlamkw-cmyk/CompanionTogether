@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>樂齡同行 - 社區長者互助與陪伴配對平台</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC for clear Traditional Chinese readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons for clear, friendly iconography -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'warm-bg': '#FAF7F2',
+                        'primary': '#1D5C55',
+                        'primary-dark': '#14423D',
+                        'primary-light': '#E6F0EE',
+                        'accent': '#D97706',
+                        'accent-dark': '#B45309',
+                        'accent-light': '#FEF3C7',
+                        'charcoal': '#1F2937',
+                        'danger': '#DC2626',
+                        'danger-light': '#FEE2E2',
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Dynamic Font Scaling for Elderly Accessibility */
+        :root {
+            --font-scale: 1;
+        }
+        body.font-large {
+            --font-scale: 1.18;
+        }
+        body.high-contrast {
+            --bg-override: #FFFFFF;
+            --card-border: #111827;
+        }
+
+        html {
+            font-size: calc(16px * var(--font-scale));
+            background-color: #E5E7EB;
+        }
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #E5E7EB;
+            color: #1F2937;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Mobile Device Frame centered on Desktop */
+        .app-shell {
+            width: 100%;
+            max-width: 430px;
+            min-height: 100vh;
+            margin: 0 auto;
+            background-color: #FAF7F2;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        body.high-contrast .app-shell {
+            background-color: #FFFFFF;
+        }
+        body.high-contrast .elder-card {
+            border: 2px solid #111827 !important;
+            box-shadow: none !important;
+        }
+
+        /* Smooth Hide Scrollbar for Horizontal Chips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Fade transition for tabs */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Voice Recording Pulse */
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(217, 119, 6, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+        }
+        .recording-active {
+            animation: pulseRing 1.4s infinite;
+            background-color: #DC2626 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- ==================== TOP ACCESSIBILITY & BRAND BAR ==================== -->
+    <header class="sticky top-0 z-40 bg-primary text-white shadow-md">
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-primary shadow-sm">
+                    <i class="ph-fill ph-hands-clapping text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight tracking-wide">樂齡同行</h1>
+                    <p class="text-xs text-emerald-100 leading-tight">社區長者互助配對</p>
+                </div>
+            </div>
+
+            <!-- Accessibility Controls -->
+            <div class="flex items-center gap-2">
+                <button id="fontSizeToggle" onclick="toggleFontSize()" class="px-3 py-2 bg-primary-dark hover:bg-emerald-900 border border-emerald-400/50 rounded-xl text-sm font-bold flex items-center gap-1 transition active:scale-95 min-h-[44px]" aria-label="切換字體大小">
+                    <i class="ph-bold ph-text-aa text-lg"></i>
+                    <span id="fontSizeLabel">特大字</span>
+                </button>
+                <button onclick="openHelpModal()" class="px-3 py-2 bg-accent hover:bg-accent-dark rounded-xl text-sm font-bold flex items-center gap-1 shadow-sm transition active:scale-95 min-h-[44px]" aria-label="需要協助">
+                    <i class="ph-fill ph-phone-call text-lg"></i>
+                    <span>搵社工</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN SCROLLABLE CONTENT ==================== -->
+    <main class="flex-1 overflow-y-auto pb-28">
+
+        <!-- ==================== TAB 1: 首頁 (HOME / DISCOVER) ==================== -->
+        <section id="tab-home" class="tab-content active px-4 pt-4 pb-6 space-y-5">
+            <!-- Warm Greeting Banner -->
+            <div class="elder-card bg-white rounded-2xl p-4 border-2 border-emerald-100 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-lg font-bold text-primary flex items-center gap-1.5">
+                            <i class="ph-fill ph-sun text-accent text-2xl"></i>
+                            早晨，陳伯伯！
+                        </p>
+                        <p class="text-base text-gray-700 mt-1 leading-relaxed">
+                            今日想搵人陪定係幫吓手？下面有好多荃灣區同附近嘅老友記！
+                        </p>
+                    </div>
+                </div>
+                <!-- District Selector -->
+                <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 text-primary font-bold">
+                        <i class="ph-fill ph-map-pin text-xl"></i>
+                        <span>地區篩選：</span>
+                    </div>
+                    <select id="districtFilter" onchange="renderFeed()" class="flex-1 bg-warm-bg border-2 border-primary/30 rounded-xl px-3 py-2 text-base font-bold text-charcoal focus:outline-none focus:border-primary min-h-[48px]">
+                        <option value="全部">全香港地區</option>
+                        <option value="荃灣" selected>荃灣區（附近）</option>
+                        <option value="沙田">沙田區</option>
+                        <option value="觀塘">觀塘區</option>
+                        <option value="黃大仙">黃大仙區</option>
+                        <option value="深水埗">深水埗區</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Big Category Filter Chips -->
+            <div>
+                <h2 class="text-base font-bold text-gray-700 mb-2 flex items-center gap-1">
+                    <i class="ph-bold ph-funnel text-primary"></i> 揀選活動類型
+                </h2>
+                <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-2" id="categoryChips">
+                    <!-- Rendered dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- Elderly Matching Feed -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-charcoal flex items-center gap-2">
+                        <span>附近老友配對</span>
+                        <span id="feedCount" class="text-sm bg-primary-light text-primary px-2.5 py-0.5 rounded-full font-bold">0 則</span>
+                    </h2>
+                </div>
+                <div id="feedContainer" class="space-y-4">
+                    <!-- Cards injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: 發佈 (POST A NEED/OFFER) ==================== -->
+        <section id="tab-post" class="tab-content px-4 pt-4 pb-6 space-y-5">
+            <div class="elder-card bg-white rounded-2xl p-5 border-2 border-emerald-100 shadow-sm space-y-5">
+                <div class="text-center border-b border-gray-100 pb-3">
+                    <h2 class="text-2xl font-bold text-primary">發佈陪伴配對</h2>
+                    <p class="text-base text-gray-600 mt-1">只需幾個簡單步驟，社工同街坊就會幫到您</p>
+                </div>
+
+                <!-- Step 1: Choose Type -->
+                <div>
+                    <label class="block text-lg font-bold text-charcoal mb-2">1. 您想做咩呢？</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="postTypeNeed" onclick="selectPostType('need')" class="p-4 rounded-2xl border-2 border-accent bg-accent-light text-accent-dark font-bold flex flex-col items-center gap-2 transition active:scale-95 min-h-[100px]">
+                            <i class="ph-fill ph-hand-heart text-4xl"></i>
+                            <span class="text-lg">我想搵人陪</span>
+                        </button>
+                        <button type="button" id="postTypeOffer" onclick="selectPostType('offer')" class="p-4 rounded-2xl border-2 border-gray-200 bg-white text-gray-600 font-bold flex flex-col items-center gap-2 transition active:scale-95 min-h-[100px]">
+                            <i class="ph-fill ph-users-three text-4xl"></i>
+                            <span class="text-lg">我可以陪人</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Activity Category Grid -->
+                <div>
+                    <label class="block text-lg font-bold text-charcoal mb-2">2. 揀選活動</label>
+                    <div class="grid grid-cols-2 gap-2.5" id="postCategoryGrid">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Step 3: Date & Time -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="postDate" class="block text-lg font-bold text-charcoal mb-1.5">3. 日期</label>
+                        <input type="date" id="postDate" class="w-full border-2 border-gray-300 rounded-xl px-3 py-3 text-base font-bold bg-warm-bg focus:border-primary focus:outline-none min-h-[54px]">
+                    </div>
+                    <div>
+                        <label for="postTime" class="block text-lg font-bold text-charcoal mb-1.5">時間</label>
+                        <input type="time" id="postTime" value="09:00" class="w-full border-2 border-gray-300 rounded-xl px-3 py-3 text-base font-bold bg-warm-bg focus:border-primary focus:outline-none min-h-[54px]">
+                    </div>
+                </div>
+
+                <!-- Step 4: District & Location -->
+                <div class="space-y-3">
+                    <div>
+                        <label for="postDistrict" class="block text-lg font-bold text-charcoal mb-1.5">4. 地區</label>
+                        <select id="postDistrict" class="w-full border-2 border-gray-300 rounded-xl px-3 py-3 text-base font-bold bg-warm-bg focus:border-primary focus:outline-none min-h-[54px]">
+                            <option value="荃灣">荃灣區</option>
+                            <option value="沙田">沙田區</option>
+                            <option value="觀塘">觀塘區</option>
+                            <option value="黃大仙">黃大仙區</option>
+                            <option value="深水埗">深水埗區</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="postLocation" class="block text-lg font-bold text-charcoal mb-1.5">集合地點 / 目的地</label>
+                        <input type="text" id="postLocation" placeholder="例如：荃灣仁濟醫院、荃灣公園" class="w-full border-2 border-gray-300 rounded-xl px-3 py-3 text-base bg-warm-bg focus:border-primary focus:outline-none min-h-[54px]">
+                    </div>
+                </div>
+
+                <!-- Step 5: Voice Input & Note -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="postDesc" class="text-lg font-bold text-charcoal">5. 簡單講幾句</label>
+                        <button type="button" id="voiceBtn" onclick="simulateVoiceInput()" class="px-3.5 py-2 bg-accent text-white rounded-xl text-sm font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 min-h-[44px]">
+                            <i class="ph-fill ph-microphone text-xl"></i>
+                            <span id="voiceBtnText">語音輸入</span>
+                        </button>
+                    </div>
+                    <textarea id="postDesc" rows="3" placeholder="按「語音輸入」可以直接講嘢，唔使打字都得！例如：我行路較慢，想搵人陪我去覆診。" class="w-full border-2 border-gray-300 rounded-xl px-3.5 py-3 text-base bg-warm-bg focus:border-primary focus:outline-none"></textarea>
+                    <p id="voiceHint" class="text-sm text-accent-dark font-medium mt-1 hidden">
+                        <i class="ph-fill ph-waveform"></i> 正在聆聽中… 請慢慢講出您的需要
+                    </p>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="button" onclick="submitNewPost()" class="w-full bg-primary hover:bg-primary-dark text-white font-bold text-xl py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition active:scale-98 min-h-[60px]">
+                    <i class="ph-fill ph-paper-plane-right text-2xl"></i>
+                    <span>發佈配對請求</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: 配對 (MY MATCHES / SCHEDULE) ==================== -->
+        <section id="tab-matches" class="tab-content px-4 pt-4 pb-6 space-y-4">
+            <div class="bg-white rounded-2xl p-1.5 border-2 border-emerald-100 flex gap-1.5 shadow-sm">
+                <button id="matchTabConfirmed" onclick="switchMatchSubTab('confirmed')" class="flex-1 py-3 rounded-xl font-bold text-base bg-primary text-white shadow-sm transition min-h-[50px]">
+                    已配對活動 (<span id="confirmedCount">0</span>)
+                </button>
+                <button id="matchTabPending" onclick="switchMatchSubTab('pending')" class="flex-1 py-3 rounded-xl font-bold text-base text-gray-600 hover:bg-gray-100 transition min-h-[50px]">
+                    等待回覆 (<span id="pendingCount">0</span>)
+                </button>
+            </div>
+
+            <div id="matchesContainer" class="space-y-4">
+                <!-- Match cards injected by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: 我的 (PROFILE & SAFETY) ==================== -->
+        <section id="tab-profile" class="tab-content px-4 pt-4 pb-6 space-y-4">
+            <!-- Profile Card -->
+            <div class="elder-card bg-white rounded-2xl p-5 border-2 border-emerald-100 shadow-sm flex items-center gap-4">
+                <div class="w-20 h-20 rounded-full bg-primary-light border-4 border-primary flex items-center justify-center text-primary shrink-0">
+                    <i class="ph-fill ph-user text-4xl"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-2xl font-bold text-charcoal">陳大文</h2>
+                        <span class="text-base text-gray-600 font-medium">75歲</span>
+                    </div>
+                    <p class="text-base text-gray-700 mt-0.5 flex items-center gap-1">
+                        <i class="ph-fill ph-map-pin text-primary"></i> 荃灣區 · 荃景圍
+                    </p>
+                    <div class="mt-2 inline-flex items-center gap-1.5 bg-emerald-50 text-primary border border-emerald-200 px-3 py-1 rounded-full text-sm font-bold">
+                        <i class="ph-fill ph-shield-check text-lg"></i>
+                        已通過樂齡中心實名核實
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assigned Social Worker Card -->
+            <div class="elder-card bg-primary-light rounded-2xl p-5 border-2 border-primary/40 shadow-sm space-y-3">
+                <div class="flex items-center gap-2 text-primary font-bold text-lg">
+                    <i class="ph-fill ph-identification-badge text-2xl"></i>
+                    <span>您的專屬跟進社工</span>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-emerald-100 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xl font-bold text-charcoal">林姑娘</p>
+                        <p class="text-sm text-gray-600 mt-0.5">荃灣某長者鄰舍中心</p>
+                        <p class="text-sm text-primary font-medium mt-1">服務時間：星期一至五 09:00-17:30</p>
+                    </div>
+                    <button onclick="openCallModal('林姑娘（跟進社工）', '2412 3456')" class="px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold flex flex-col items-center gap-1 shadow-sm min-w-[90px] active:scale-95">
+                        <i class="ph-fill ph-phone-call text-2xl"></i>
+                        <span class="text-sm">一鍵致電</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preferences Summary -->
+            <div class="elder-card bg-white rounded-2xl p-5 border-2 border-gray-200 shadow-sm space-y-3">
+                <h3 class="text-lg font-bold text-charcoal flex items-center gap-2">
+                    <i class="ph-fill ph-heart text-accent text-xl"></i>
+                    我的喜好與身體狀況備註
+                </h3>
+                <div class="flex flex-wrap gap-2">
+                    <span class="px-3 py-1.5 bg-warm-bg border border-gray-300 rounded-xl text-base font-medium">🍵 飲早茶</span>
+                    <span class="px-3 py-1.5 bg-warm-bg border border-gray-300 rounded-xl text-base font-medium">🌳 行公園</span>
+                    <span class="px-3 py-1.5 bg-warm-bg border border-gray-300 rounded-xl text-base font-medium">🏥 陪覆診</span>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-base text-amber-900 font-medium">
+                    <i class="ph-fill ph-info text-accent"></i> <strong>同行備註：</strong> 行路較慢，需要行平路，最好有扶手或可以坐低休息。
+                </div>
+            </div>
+
+            <!-- Display & Accessibility Settings -->
+            <div class="elder-card bg-white rounded-2xl p-5 border-2 border-gray-200 shadow-sm space-y-4">
+                <h3 class="text-lg font-bold text-charcoal flex items-center gap-2">
+                    <i class="ph-fill ph-gear text-primary text-xl"></i>
+                    顯示與輔助設定
+                </h3>
+                <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                    <div>
+                        <p class="text-lg font-bold text-charcoal">特大字體模式</p>
+                        <p class="text-sm text-gray-500">放大全App文字，睇得更清楚</p>
+                    </div>
+                    <button onclick="toggleFontSize()" id="profileFontToggle" class="px-4 py-2.5 rounded-xl font-bold text-base border-2 border-primary text-primary min-w-[90px] min-h-[48px]">
+                        開啟
+                    </button>
+                </div>
+                <div class="flex items-center justify-between py-2">
+                    <div>
+                        <p class="text-lg font-bold text-charcoal">高對比度邊框</p>
+                        <p class="text-sm text-gray-500">加強白底黑框，更容易分辨</p>
+                    </div>
+                    <button onclick="toggleHighContrast()" id="contrastToggle" class="px-4 py-2.5 rounded-xl font-bold text-base border-2 border-gray-400 text-gray-700 min-w-[90px] min-h-[48px]">
+                        關閉
+                    </button>
+                </div>
+            </div>
+
+            <!-- Emergency SOS Button -->
+            <button onclick="openEmergencyModal()" class="w-full bg-danger hover:bg-red-700 text-white font-bold text-xl py-5 rounded-2xl shadow-lg flex items-center justify-center gap-3 transition active:scale-95 min-h-[68px] border-4 border-red-200">
+                <i class="ph-fill ph-warning-circle text-3xl"></i>
+                <span>緊急求助 / 平安鐘支援</span>
+            </button>
+        </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t-2 border-gray-200 z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        <div class="grid grid-cols-4 h-[78px]">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-1 text-primary font-bold">
+                <i class="ph-fill ph-house text-3xl"></i>
+                <span class="text-sm">首頁</span>
+            </button>
+            <button onclick="switchTab('post')" id="nav-post" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-500 font-medium">
+                <i class="ph-fill ph-plus-circle text-3xl"></i>
+                <span class="text-sm">發佈</span>
+            </button>
+            <button onclick="switchTab('matches')" id="nav-matches" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-500 font-medium relative">
+                <i class="ph-fill ph-calendar-check text-3xl"></i>
+                <span class="text-sm">配對</span>
+                <span id="navMatchBadge" class="absolute top-2 right-5 w-5 h-5 bg-accent text-white text-xs font-bold rounded-full flex items-center justify-center">2</span>
+            </button>
+            <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-500 font-medium">
+                <i class="ph-fill ph-user-circle text-3xl"></i>
+                <span class="text-sm">我的</span>
+            </button>
+        </div>
+    </nav>
+</div>
+
+<!-- ==================== MODALS & DRAWERS (Never use alert()) ==================== -->
+
+<!-- 1. Confirm Join / Safety Modal -->
+<div id="joinModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-[390px] rounded-3xl p-6 shadow-2xl space-y-4">
+        <div class="flex items-center gap-3 text-primary">
+            <div class="w-12 h-12 bg-primary-light rounded-2xl flex items-center justify-center">
+                <i class="ph-fill ph-shield-check text-3xl"></i>
+            </div>
+            <h3 class="text-2xl font-bold">確認報名同行</h3>
+        </div>
+        <div id="joinModalDetails" class="bg-warm-bg rounded-2xl p-4 border border-gray-200 space-y-1.5 text-base">
+            <!-- Populated by JS -->
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-sm text-primary font-medium space-y-1">
+            <p class="font-bold flex items-center gap-1"><i class="ph-fill ph-check-circle text-lg"></i> 社工安全保障：</p>
+            <p>確認後，系統會<strong>即時通知社區社工跟進配對</strong>，保障雙方安全。</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="closeModal('joinModal')" class="py-3.5 rounded-xl border-2 border-gray-300 text-gray-700 font-bold text-lg min-h-[54px]">再諗諗</button>
+            <button id="confirmJoinBtn" class="py-3.5 rounded-xl bg-primary text-white font-bold text-lg shadow-md min-h-[54px]">確認同行</button>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Simulated Quick Call Modal -->
+<div id="callModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-[360px] rounded-3xl p-6 shadow-2xl text-center space-y-5">
+        <div class="w-24 h-24 mx-auto bg-emerald-100 rounded-full flex items-center justify-center text-primary animate-pulse">
+            <i class="ph-fill ph-phone-call text-5xl"></i>
+        </div>
+        <div>
+            <p class="text-base text-gray-500 font-medium">正在為您接通電話…</p>
+            <h3 id="callTargetName" class="text-2xl font-bold text-charcoal mt-1">李婆婆</h3>
+            <p id="callTargetNumber" class="text-xl text-primary font-bold mt-1 tracking-wider">9123 4567</p>
+        </div>
+        <p class="text-sm text-gray-500 bg-warm-bg p-3 rounded-xl">（此為模擬示範介面，實際使用會直接撥出電話）</p>
+        <button onclick="closeModal('callModal')" class="w-full py-4 rounded-2xl bg-danger text-white font-bold text-xl flex items-center justify-center gap-2 min-h-[58px]">
+            <i class="ph-fill ph-phone-disconnect text-2xl"></i> 掛線 / 關閉
+        </button>
+    </div>
+</div>
+
+<!-- 3. Quick Message Drawer Modal -->
+<div id="chatModal" class="fixed inset-0 bg-black/60 z-50 hidden items-end justify-center">
+    <div class="bg-white w-full max-w-[430px] rounded-t-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+            <div class="flex items-center gap-2">
+                <i class="ph-fill ph-chat-circle-dots text-3xl text-primary"></i>
+                <div>
+                    <h3 id="chatTargetName" class="text-xl font-bold text-charcoal">快速傳訊給 李婆婆</h3>
+                    <p class="text-xs text-gray-500">直接撳下面大掣，唔使打字都傾到偈</p>
+                </div>
+            </div>
+            <button onclick="closeModal('chatModal')" class="p-2 bg-gray-100 rounded-full text-gray-600 min-w-[44px] min-h-[44px] flex items-center justify-center">
+                <i class="ph-bold ph-x text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- Chat history -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 py-2 min-h-[160px] max-h-[260px]">
+            <div class="flex justify-start">
+                <div class="bg-gray-100 text-charcoal rounded-2xl rounded-tl-none px-4 py-3 text-base max-w-[85%]">
+                    早晨！好多謝您陪我去呀！
+                </div>
+            </div>
+        </div>
+
+        <!-- Preset Big Reply Buttons -->
+        <div class="space-y-2 pt-2 border-t border-gray-100">
+            <p class="text-sm font-bold text-gray-500">一按即覆常用語句：</p>
+            <div class="grid grid-cols-1 gap-2">
+                <button onclick="sendQuickMessage('我已經出咗門口啦！')" class="w-full text-left px-4 py-3.5 bg-primary-light hover:bg-emerald-100 text-primary font-bold rounded-xl text-base border border-emerald-200 transition active:scale-98 min-h-[50px]">
+                    🚶「我已經出咗門口啦！」
+                </button>
+                <button onclick="sendQuickMessage('喺地鐵站A出口等您')" class="w-full text-left px-4 py-3.5 bg-primary-light hover:bg-emerald-100 text-primary font-bold rounded-xl text-base border border-emerald-200 transition active:scale-98 min-h-[50px]">
+                    🚇「喺地鐵站A出口等您」
+                </button>
+                <button onclick="sendQuickMessage('好，聽日準時見！')" class="w-full text-left px-4 py-3.5 bg-primary-light hover:bg-emerald-100 text-primary font-bold rounded-xl text-base border border-emerald-200 transition active:scale-98 min-h-[50px]">
+                    😊「好，聽日準時見！」
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Help / Social Worker & Emergency Modal -->
+<div id="helpModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl space-y-4">
+        <div class="flex items-center gap-3 text-accent-dark">
+            <i class="ph-fill ph-headset text-4xl"></i>
+            <h3 class="text-2xl font-bold">需要社工協助？</h3>
+        </div>
+        <p class="text-base text-gray-700 leading-relaxed">
+            唔識用個App、想取消活動，或者有任何疑問？唔使擔心，即管打電話俾我哋！
+        </p>
+        <div class="space-y-3">
+            <button onclick="closeModal('helpModal'); openCallModal('林姑娘（社區社工）', '2412 3456')" class="w-full py-4 bg-primary text-white rounded-2xl font-bold text-lg flex items-center justify-center gap-2 min-h-[56px]">
+                <i class="ph-fill ph-phone-call text-2xl"></i> 致電林姑娘 (2412 3456)
+            </button>
+            <button onclick="closeModal('helpModal'); openCallModal('平安鐘 24小時支援熱線', '2338 8312')" class="w-full py-4 bg-danger text-white rounded-2xl font-bold text-lg flex items-center justify-center gap-2 min-h-[56px]">
+                <i class="ph-fill ph-warning-circle text-2xl"></i> 緊急平安鐘支援
+            </button>
+        </div>
+        <button onclick="closeModal('helpModal')" class="w-full py-3 text-gray-600 font-bold text-base">返回</button>
+    </div>
+</div>
+
+<!-- 5. Friendly Toast Notification -->
+<div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-charcoal text-white px-5 py-3.5 rounded-2xl shadow-xl font-bold text-base flex items-center gap-2 hidden max-w-[90%] text-center">
+    <i class="ph-fill ph-check-circle text-emerald-400 text-2xl shrink-0"></i>
+    <span id="toastText">已成功操作！</span>
+</div>
+
+<!-- ==================== APPLICATION LOGIC ==================== -->
+<script>
+    // Categories with Cantonese-friendly labels & icons
+    const CATEGORIES = [
+        { id: '全部', label: '全部', emoji: '✨' },
+        { id: '陪覆診', label: '陪覆診', emoji: '🏥' },
+        { id: '去飲茶', label: '去飲茶', emoji: '🍵' },
+        { id: '行公園', label: '行公園', emoji: '🌳' },
+        { id: '買餸', label: '買餸', emoji: '🥬' },
+        { id: '興趣娛樂', label: '興趣娛樂', emoji: '🎭' },
+    ];
+
+    // Initial realistic Hong Kong elderly data
+    let posts = [
+        {
+            id: 1,
+            name: '李婆婆',
+            age: 72,
+            district: '荃灣',
+            verifiedText: '社工已核實',
+            type: 'need', // 'need' = 尋求陪伴, 'offer' = 樂意幫手
+            category: '陪覆診',
+            title: '星期五朝早陪我去仁濟醫院覆診',
+            date: '2026-12-18',
+            time: '08:30',
+            location: '荃灣仁濟醫院 C 座大堂',
+            desc: '我要睇眼科，滴完眼藥水會少少朦，想搵個老友陪我返屋企，飲杯茶都好。',
+            phone: '9123 4567'
+        },
+        {
+            id: 2,
+            name: '張伯伯',
+            age: 78,
+            district: '荃灣',
+            verifiedText: '實名認證',
+            type: 'offer',
+            category: '去飲茶',
+            title: '荃灣廣場飲早茶吹水，我熟路！',
+            date: '2026-12-19',
+            time: '09:30',
+            location: '荃灣廣場稻香酒樓門口',
+            desc: '我自己一個人住，朝朝都有去飲茶睇報紙。歡迎荃灣區街坊一齊傾下偈、識個朋友！',
+            phone: '9876 5432'
+        },
+        {
+            id: 3,
+            name: '何婆婆',
+            age: 69,
+            district: '沙田',
+            verifiedText: '社工已核實',
+            type: 'need',
+            category: '陪覆診',
+            title: '威爾斯親王醫院抽血，搵人一齊去',
+            date: '2026-12-21',
+            time: '08:00',
+            location: '沙田第一城地鐵站 C 出口',
+            desc: '一個人去大醫院有時會驚搵唔到路，希望有熱心老友可以同行互相照應。',
+            phone: '9345 6789'
+        },
+        {
+            id: 4,
+            name: '黃師傅',
+            age: 74,
+            district: '荃灣',
+            verifiedText: '社工已核實',
+            type: 'offer',
+            category: '行公園',
+            title: '荃灣公園晨運行平路做早操',
+            date: '2026-12-20',
+            time: '07:30',
+            location: '荃灣公園中央廣場水池邊',
+            desc: '我識少少太極同拉筋，行完公園仲可以坐低傾下計，慢慢行唔使急。',
+            phone: '9555 2211'
+        },
+        {
+            id: 5,
+            name: '陳阿姨',
+            age: 71,
+            district: '觀塘',
+            verifiedText: '實名認證',
+            type: 'need',
+            category: '買餸',
+            title: '瑞和街街市買餸，一齊行有照應',
+            date: '2026-12-19',
+            time: '10:30',
+            location: '觀塘瑞和街市政大廈門口',
+            desc: '想買啲鮮魚同瓜菜煲湯，自己一個人行好似好靜，搵多個街坊一齊格價！',
+            phone: '9444 1122'
+        },
+        {
+            id: 6,
+            name: '周伯',
+            age: 80,
+            district: '深水埗',
+            verifiedText: '社工已核實',
+            type: 'offer',
+            category: '興趣娛樂',
+            title: '深水埗公園下象棋 / 傾粵曲',
+            date: '2026-12-22',
+            time: '14:30',
+            location: '深水埗公園涼亭',
+            desc: '我帶咗副象棋，得閒想搵人捉兩盤或者傾吓任白粵曲，開心過一日！',
+            phone: '9666 3388'
+        }
+    ];
+
+    // Pre-populated matches for demonstration
+    let myMatches = [
+        {
+            id: 101,
+            status: 'confirmed',
+            name: '王婆婆',
+            age: 76,
+            district: '荃灣',
+            title: '荃灣普通科門診覆診陪診',
+            date: '2026-12-18',
+            time: '10:00',
+            location: '荃灣沙咀道普通科門診門口',
+            phone: '9111 2233'
+        },
+        {
+            id: 102,
+            status: 'pending',
+            name: '張伯伯',
+            age: 78,
+            district: '荃灣',
+            title: '荃灣廣場飲早茶吹水，我熟路！',
+            date: '2026-12-19',
+            time: '09:30',
+            location: '荃灣廣場稻香酒樓門口',
+            phone: '9876 5432'
+        }
+    ];
+
+    // App State
+    let activeCategory = '全部';
+    let currentPostType = 'need';
+    let currentPostCategory = '陪覆診';
+    let activeMatchSubTab = 'confirmed';
+    let selectedPostToJoin = null;
+
+    // Initialize Date Input to Tomorrow
+    window.addEventListener('DOMContentLoaded', () => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('postDate').value = tomorrow.toISOString().split('T')[0];
+
+        renderCategoryChips();
+        renderPostCategoryGrid();
+        renderFeed();
+        renderMatches();
+    });
+
+    // ==================== ACCESSIBILITY TOGGLES ====================
+    function toggleFontSize() {
+        const isLarge = document.body.classList.toggle('font-large');
+        const label = document.getElementById('fontSizeLabel');
+        const profileBtn = document.getElementById('profileFontToggle');
+
+        label.textContent = isLarge ? '正常字' : '特大字';
+        profileBtn.textContent = isLarge ? '已開啟' : '開啟';
+        profileBtn.className = isLarge
+            ? 'px-4 py-2.5 rounded-xl font-bold text-base bg-primary text-white min-w-[90px] min-h-[48px]'
+            : 'px-4 py-2.5 rounded-xl font-bold text-base border-2 border-primary text-primary min-w-[90px] min-h-[48px]';
+
+        showToast(isLarge ? '已切換為「特大字體」' : '已切換為「正常字體」');
+    }
+
+    function toggleHighContrast() {
+        const isHigh = document.body.classList.toggle('high-contrast');
+        const btn = document.getElementById('contrastToggle');
+        btn.textContent = isHigh ? '已開啟' : '關閉';
+        btn.className = isHigh
+            ? 'px-4 py-2.5 rounded-xl font-bold text-base bg-charcoal text-white min-w-[90px] min-h-[48px]'
+            : 'px-4 py-2.5 rounded-xl font-bold text-base border-2 border-gray-400 text-gray-700 min-w-[90px] min-h-[48px]';
+        showToast(isHigh ? '已開啟「高對比度邊框」' : '已關閉「高對比度邊框」');
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('text-primary', 'font-bold');
+            btn.classList.add('text-gray-500', 'font-medium');
+        });
+        const activeBtn = document.getElementById(`nav-${tabId}`);
+        activeBtn.classList.remove('text-gray-500', 'font-medium');
+        activeBtn.classList.add('text-primary', 'font-bold');
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== HOME SCREEN RENDERING ====================
+    function renderCategoryChips() {
+        const container = document.getElementById('categoryChips');
+        container.innerHTML = CATEGORIES.map(cat => {
+            const isActive = cat.id === activeCategory;
+            return `
+                <button onclick="selectCategory('${cat.id}')"
+                    class="shrink-0 px-4 py-3 rounded-2xl text-base font-bold flex items-center gap-1.5 border-2 transition active:scale-95 min-h-[50px]
+                    ${isActive ? 'bg-primary text-white border-primary shadow-md' : 'bg-white text-charcoal border-gray-200 hover:border-primary/50'}">
+                    <span class="text-xl">${cat.emoji}</span>
+                    <span>${cat.label}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function selectCategory(catId) {
+        activeCategory = catId;
+        renderCategoryChips();
+        renderFeed();
+    }
+
+    function formatDisplayDate(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr + 'T00:00:00');
+        const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        return `${d.getMonth() + 1}月${d.getDate()}日 (${days[d.getDay()]})`;
+    }
+
+    function renderFeed() {
+        const district = document.getElementById('districtFilter').value;
+        const container = document.getElementById('feedContainer');
+
+        const filtered = posts.filter(p => {
+            const matchDistrict = (district === '全部' || p.district === district);
+            const matchCategory = (activeCategory === '全部' || p.category === activeCategory);
+            return matchDistrict && matchCategory;
+        });
+
+        document.getElementById('feedCount').textContent = `${filtered.length} 則`;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 text-center border-2 border-dashed border-gray-300 space-y-3">
+                    <i class="ph-fill ph-magnifying-glass text-5xl text-gray-400"></i>
+                    <p class="text-lg font-bold text-gray-600">暫時未有呢類活動</p>
+                    <p class="text-base text-gray-500">不如轉去「全香港地區」睇吓，或者自己「發佈」一則邀請街坊？</p>
+                    <button onclick="document.getElementById('districtFilter').value='全部'; selectCategory('全部')" class="mt-2 px-5 py-3 bg-primary-light text-primary font-bold rounded-xl text-base min-h-[48px]">
+                        睇晒全部活動
+                    </button>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = filtered.map(post => {
+            const isNeed = post.type === 'need';
+            const typeBadge = isNeed
+                ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-accent-light text-accent-dark border border-amber-300 text-sm font-bold"><i class="ph-fill ph-hand-heart"></i> 尋求陪伴</span>`
+                : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-primary border border-emerald-300 text-sm font-bold"><i class="ph-fill ph-users-three"></i> 樂意幫手</span>`;
+
+            const btnText = isNeed ? '我想報名同行' : '傾吓偈 / 聯絡';
+            const btnColor = isNeed ? 'bg-accent hover:bg-accent-dark' : 'bg-primary hover:bg-primary-dark';
+
+            return `
+                <article class="elder-card bg-white rounded-2xl p-5 border-2 border-gray-200 shadow-sm space-y-3.5">
+                    <!-- Header: Name, Age, Verified Badge -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-12 h-12 rounded-full bg-warm-bg border-2 border-primary/40 flex items-center justify-center text-primary font-bold text-xl shrink-0">
+                                ${post.name.charAt(0)}
+                            </div>
+                            <div>
+                                <div class="font-bold text-lg text-charcoal leading-tight">${post.name} · ${post.age}歲 · ${post.district}</div>
+                                <div class="text-xs font-bold text-primary flex items-center gap-1 mt-0.5">
+                                    <i class="ph-fill ph-shield-check text-base"></i> ${post.verifiedText}
+                                </div>
+                            </div>
+                        </div>
+                        ${typeBadge}
+                    </div>
+
+                    <!-- Activity Title -->
+                    <h3 class="text-xl font-bold text-charcoal leading-snug">${post.title}</h3>
+
+                    <!-- Date, Time, Location -->
+                    <div class="bg-warm-bg rounded-xl p-3 space-y-1.5 text-base font-medium text-gray-800 border border-gray-100">
+                        <div class="flex items-center gap-2">
+                            <i class="ph-fill ph-calendar-blank text-primary text-xl shrink-0"></i>
+                            <span>${formatDisplayDate(post.date)} · ${post.time}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="ph-fill ph-map-pin text-accent text-xl shrink-0"></i>
+                            <span>${post.location}</span>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <p class="text-base text-gray-700 leading-relaxed">${post.desc}</p>
+
+                    <!-- Primary Action Button -->
+                    <button onclick="openJoinModal(${post.id})" class="w-full ${btnColor} text-white font-bold text-lg py-3.5 rounded-xl shadow-sm flex items-center justify-center gap-2 transition active:scale-98 min-h-[54px]">
+                        <i class="ph-fill ${isNeed ? 'ph-handshake' : 'ph-chat-circle-dots'} text-2xl"></i>
+                        <span>${btnText}</span>
+                    </button>
+                </article>
+            `;
+        }).join('');
+    }
+
+    // ==================== JOIN MODAL & MATCHING ====================
+    function openJoinModal(postId) {
+        const post = posts.find(p => p.id === postId);
+        if (!post) return;
+        selectedPostToJoin = post;
+
+        document.getElementById('joinModalDetails').innerHTML = `
+            <p class="font-bold text-lg text-charcoal">${post.title}</p>
+            <p class="text-gray-700"><strong>對象：</strong>${post.name}（${post.age}歲 · ${post.district}）</p>
+            <p class="text-gray-700"><strong>時間：</strong>${formatDisplayDate(post.date)} ${post.time}</p>
+            <p class="text-gray-700"><strong>地點：</strong>${post.location}</p>
+        `;
+
+        document.getElementById('confirmJoinBtn').onclick = confirmJoin;
+        const modal = document.getElementById('joinModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function confirmJoin() {
+        if (!selectedPostToJoin) return;
+
+        // Add to pending matches if not already there
+        const exists = myMatches.some(m => m.title === selectedPostToJoin.title && m.name === selectedPostToJoin.name);
+        if (!exists) {
+            myMatches.unshift({
+                id: Date.now(),
+                status: 'pending',
+                name: selectedPostToJoin.name,
+                age: selectedPostToJoin.age,
+                district: selectedPostToJoin.district,
+                title: selectedPostToJoin.title,
+                date: selectedPostToJoin.date,
+                time: selectedPostToJoin.time,
+                location: selectedPostToJoin.location,
+                phone: selectedPostToJoin.phone
+            });
+        }
+
+        closeModal('joinModal');
+        renderMatches();
+        showToast('已報名！社工已收到通知，可於「配對」查看。');
+        switchTab('matches');
+        switchMatchSubTab('pending');
+    }
+
+    // ==================== POST SCREEN LOGIC ====================
+    function selectPostType(type) {
+        currentPostType = type;
+        const needBtn = document.getElementById('postTypeNeed');
+        const offerBtn = document.getElementById('postTypeOffer');
+
+        if (type === 'need') {
+            needBtn.className = 'p-4 rounded-2xl border-2 border-accent bg-accent-light text-accent-dark font-bold flex flex-col items-center gap-2 transition active:scale-95 min-h-[100px]';
+            offerBtn.className = 'p-4 rounded-2xl border-2 border-gray-200 bg-white text-gray-600 font-bold flex flex-col items-center gap-2 transition active:scale-95 min-h-[100px]';
+        } else {
+            offerBtn.className = 'p-4 rounded-2xl border-2 border-primary bg-primary-light text-primary font-bold flex flex-col items-center gap-2 transition active:scale-95 min-h-[100px]';
+            needBtn.className = 'p-4 rounded-2xl border-2 border-gray-200 bg-white text-gray-600 font-bold flex flex-col items-center gap-2 transition active:scale-95 min-h-[100px]';
+        }
+    }
+
+    function renderPostCategoryGrid() {
+        const postCats = CATEGORIES.filter(c => c.id !== '全部');
+        const container = document.getElementById('postCategoryGrid');
+        container.innerHTML = postCats.map(cat => {
+            const isActive = cat.id === currentPostCategory;
+            return `
+                <button type="button" onclick="currentPostCategory='${cat.id}'; renderPostCategoryGrid();"
+                    class="p-3.5 rounded-xl border-2 font-bold text-base flex items-center gap-2 transition active:scale-95 min-h-[54px]
+                    ${isActive ? 'border-primary bg-primary-light text-primary' : 'border-gray-200 bg-white text-gray-700'}">
+                    <span class="text-2xl">${cat.emoji}</span>
+                    <span>${cat.label}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function simulateVoiceInput() {
+        const btn = document.getElementById('voiceBtn');
+        const text = document.getElementById('voiceBtnText');
+        const hint = document.getElementById('voiceHint');
+        const textarea = document.getElementById('postDesc');
+
+        btn.classList.add('recording-active');
+        text.textContent = '聆聽中…';
+        hint.classList.remove('hidden');
+
+        setTimeout(() => {
+            btn.classList.remove('recording-active');
+            text.textContent = '語音輸入';
+            hint.classList.add('hidden');
+            textarea.value = '我行路有啲慢，想搵一位有耐性嘅街坊一齊去，途中有傾有講開心好多！';
+            showToast('已完成語音輸入轉文字！');
+        }, 1800);
+    }
+
+    function submitNewPost() {
+        const date = document.getElementById('postDate').value;
+        const time = document.getElementById('postTime').value;
+        const district = document.getElementById('postDistrict').value;
+        const location = document.getElementById('postLocation').value.trim() || `${district}地鐵站出口`;
+        const desc = document.getElementById('postDesc').value.trim() || '歡迎附近老友一齊同行，互相照應！';
+
+        const actionVerb = currentPostType === 'need' ? '想搵人陪我' : '我可以陪大家';
+        const newPost = {
+            id: Date.now(),
+            name: '陳大文（我）',
+            age: 75,
+            district: district,
+            verifiedText: '實名認證',
+            type: currentPostType,
+            category: currentPostCategory,
+            title: `${actionVerb}去${currentPostCategory}（${district}）`,
+            date: date,
+            time: time,
+            location: location,
+            desc: desc,
+            phone: '9888 7766'
+        };
+
+        posts.unshift(newPost);
+        document.getElementById('districtFilter').value = '全部';
+        activeCategory = '全部';
+        renderCategoryChips();
+        renderFeed();
+
+        // Clear form
+        document.getElementById('postLocation').value = '';
+        document.getElementById('postDesc').value = '';
+
+        showToast('發佈成功！已顯示喺首頁配對清單。');
+        switchTab('home');
+    }
+
+    // ==================== MATCHES SCREEN LOGIC ====================
+    function switchMatchSubTab(sub) {
+        activeMatchSubTab = sub;
+        const confirmedBtn = document.getElementById('matchTabConfirmed');
+        const pendingBtn = document.getElementById('matchTabPending');
+
+        if (sub === 'confirmed') {
+            confirmedBtn.className = 'flex-1 py-3 rounded-xl font-bold text-base bg-primary text-white shadow-sm transition min-h-[50px]';
+            pendingBtn.className = 'flex-1 py-3 rounded-xl font-bold text-base text-gray-600 hover:bg-gray-100 transition min-h-[50px]';
+        } else {
+            pendingBtn.className = 'flex-1 py-3 rounded-xl font-bold text-base bg-accent text-white shadow-sm transition min-h-[50px]';
+            confirmedBtn.className = 'flex-1 py-3 rounded-xl font-bold text-base text-gray-600 hover:bg-gray-100 transition min-h-[50px]';
+        }
+        renderMatches();
+    }
+
+    function renderMatches() {
+        const confirmed = myMatches.filter(m => m.status === 'confirmed');
+        const pending = myMatches.filter(m => m.status === 'pending');
+
+        document.getElementById('confirmedCount').textContent = confirmed.length;
+        document.getElementById('pendingCount').textContent = pending.length;
+        document.getElementById('navMatchBadge').textContent = myMatches.length;
+
+        const list = activeMatchSubTab === 'confirmed' ? confirmed : pending;
+        const container = document.getElementById('matchesContainer');
+
+        if (list.length === 0) {
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 text-center border-2 border-dashed border-gray-300">
+                    <i class="ph-fill ph-calendar-x text-5xl text-gray-400"></i>
+                    <p class="text-lg font-bold text-gray-600 mt-2">暫時未有相關紀錄</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = list.map(item => `
+            <div class="elder-card bg-white rounded-2xl p-5 border-2 ${item.status === 'confirmed' ? 'border-emerald-200' : 'border-amber-200'} shadow-sm space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-full text-sm font-bold ${item.status === 'confirmed' ? 'bg-emerald-100 text-primary' : 'bg-amber-100 text-accent-dark'}">
+                        ${item.status === 'confirmed' ? '✓ 社工已確認配對' : '⏳ 等待對方回覆'}
+                    </span>
+                    <span class="text-sm font-bold text-gray-500">${item.district}</span>
+                </div>
+
+                <h3 class="text-xl font-bold text-charcoal">${item.title}</h3>
+                <p class="text-base font-bold text-primary">同行夥伴：${item.name}（${item.age}歲）</p>
+
+                <div class="bg-warm-bg rounded-xl p-3 space-y-1 text-base text-gray-800">
+                    <p><i class="ph-fill ph-clock text-primary"></i> ${formatDisplayDate(item.date)} ${item.time}</p>
+                    <p><i class="ph-fill ph-map-pin text-accent"></i> ${item.location}</p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button onclick="openCallModal('${item.name}', '${item.phone}')" class="py-3 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold text-base flex items-center justify-center gap-1.5 min-h-[52px]">
+                        <i class="ph-fill ph-phone-call text-xl"></i> 打電話俾佢
+                    </button>
+                    <button onclick="openChatModal('${item.name}')" class="py-3 bg-accent hover:bg-accent-dark text-white rounded-xl font-bold text-base flex items-center justify-center gap-1.5 min-h-[52px]">
+                        <i class="ph-fill ph-chat-circle-dots text-xl"></i> 傳語音/文字
+                    </button>
+                </div>
+                <button onclick="cancelMatch(${item.id})" class="w-full py-2.5 text-gray-500 hover:text-danger font-bold text-sm border border-gray-200 rounded-xl min-h-[44px]">
+                    通知社工 / 取消此配對
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function cancelMatch(id) {
+        myMatches = myMatches.filter(m => m.id !== id);
+        renderMatches();
+        showToast('已取消配對，並已通知社區社工跟進。');
+    }
+
+    // ==================== MODALS & TOAST ====================
+    function openCallModal(name, number) {
+        document.getElementById('callTargetName').textContent = name;
+        document.getElementById('callTargetNumber').textContent = number;
+        const m = document.getElementById('callModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+
+    function openChatModal(name) {
+        document.getElementById('chatTargetName').textContent = `快速傳訊給 ${name}`;
+        const m = document.getElementById('chatModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+
+    function sendQuickMessage(text) {
+        const box = document.getElementById('chatMessages');
+        box.innerHTML += `
+            <div class="flex justify-end">
+                <div class="bg-primary text-white rounded-2xl rounded-tr-none px-4 py-3 text-base max-w-[85%] shadow-sm">
+                    ${text}
+                </div>
+            </div>
+        `;
+        box.scrollTop = box.scrollHeight;
+        showToast('已發送訊息！');
+    }
+
+    function openHelpModal() {
+        const m = document.getElementById('helpModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+
+    function openEmergencyModal() {
+        openCallModal('平安鐘 / 24小時緊急支援', '2338 8312');
+    }
+
+    function closeModal(id) {
+        const m = document.getElementById(id);
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+</script>
+</body>
+</html>
